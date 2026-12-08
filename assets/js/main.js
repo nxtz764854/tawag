@@ -24,6 +24,7 @@ function show(i, smooth = true) {
 
 function set(i) {
   cur = i;
+  book.scrollLeft = 0;
   slots.forEach((slot, j) => {
     slot.classList.toggle("on", j === i);
     slot.inert = j !== i;
@@ -53,6 +54,7 @@ document.addEventListener("click", (e) => {
   const link = e.target.closest('a[href^="#"]');
   if (!link) return;
   e.preventDefault();
+  link.blur();
   go(pages.findIndex((p) => p.id === link.getAttribute("href").slice(1)));
 });
 

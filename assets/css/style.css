@@ -1335,3 +1335,7 @@ html {
 .book {
   transition: none;
 }
+
+.book {
+  overflow: clip;
+}
