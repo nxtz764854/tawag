@@ -5,23 +5,30 @@ const prevBtn = document.getElementById("prev");
 const nextBtn = document.getElementById("next");
 const counter = document.getElementById("count");
 
-book.innerHTML = pages
+book.innerHTML = `<div class="track" id="track">${pages
   .map((p, i) => `<section class="slot" id="${p.id}" aria-label="${esc(p.label)}">${p.html(i + 1)}</section>`)
-  .join("");
+  .join("")}</div>`;
 
-const slots = [...book.children];
+const track = document.getElementById("track");
+const slots = [...track.children];
 let cur = 0;
 
 function show(i, smooth = true) {
   i = Math.max(0, Math.min(slots.length - 1, i));
-  book.scrollTo({ left: slots[i].offsetLeft, behavior: smooth ? "smooth" : "instant" });
+  track.style.transition = smooth ? "" : "none";
+  track.style.transform = `translateX(${-i * 100}%)`;
+  if (!smooth) void track.offsetWidth;
+  track.style.transition = "";
   set(i);
 }
 
 function set(i) {
   cur = i;
-  slots.forEach((slot, j) => slot.classList.toggle("on", j === i));
-  book.style.height = slots[i].offsetHeight + "px";
+  slots.forEach((slot, j) => {
+    slot.classList.toggle("on", j === i);
+    slot.inert = j !== i;
+  });
+  fitHeight();
   counter.textContent = `${i + 1} / ${slots.length}`;
   prevBtn.disabled = i === 0;
   nextBtn.disabled = i === slots.length - 1;
@@ -49,14 +56,19 @@ document.addEventListener("click", (e) => {
   go(pages.findIndex((p) => p.id === link.getAttribute("href").slice(1)));
 });
 
-let scrollTimer;
-book.addEventListener("scroll", () => {
-  clearTimeout(scrollTimer);
-  scrollTimer = setTimeout(() => {
-    const i = Math.round(book.scrollLeft / book.clientWidth);
-    if (i !== cur) set(i);
-  }, 80);
-});
+let touchX = null;
+let touchY = null;
+book.addEventListener("touchstart", (e) => {
+  touchX = e.touches[0].clientX;
+  touchY = e.touches[0].clientY;
+}, { passive: true });
+book.addEventListener("touchend", (e) => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  const dy = e.changedTouches[0].clientY - touchY;
+  touchX = null;
+  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(cur + (dx < 0 ? 1 : -1));
+}, { passive: true });
 
 function fromHash() {
   const i = pages.findIndex((p) => "#" + p.id === location.hash);
@@ -64,5 +76,13 @@ function fromHash() {
 }
 
 window.addEventListener("hashchange", fromHash);
-window.addEventListener("resize", () => show(cur, false));
+function fitHeight() {
+  book.style.height = slots[cur].offsetHeight + "px";
+}
+
+const sizeWatcher = new ResizeObserver(fitHeight);
+slots.forEach((slot) => sizeWatcher.observe(slot));
+window.addEventListener("resize", fitHeight);
+window.addEventListener("load", fitHeight);
+document.fonts?.ready.then(fitHeight);
 fromHash();

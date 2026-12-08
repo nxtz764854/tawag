@@ -1297,3 +1297,41 @@ body {
     break-after:page;
   }
 }
+
+html {
+  scrollbar-gutter: stable;
+}
+
+.book {
+  display: block;
+  overflow: hidden;
+  scroll-snap-type: none;
+}
+
+.track {
+  display: flex;
+  align-items: flex-start;
+  transition: transform .45s ease;
+  will-change: transform;
+}
+
+.slot {
+  scroll-snap-align: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    transition: none;
+  }
+}
+
+@media print {
+  .track {
+    display: block;
+    transform: none !important;
+  }
+}
+
+.book {
+  transition: none;
+}
